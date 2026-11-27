@@ -1,6 +1,6 @@
 {
   "name": "dsh-latex",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "description": "Renders LaTeX math in the DeepSeek Harness chat view and makes the model write $...$ / $$...$$ instead of fenced code blocks.",
   "type": "module",
   "main": "lib/index.js",
@@ -28,6 +28,17 @@
     "README.zh.md",
     "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test test/smoke.mjs test/math-forms.test.mjs"
+  },
+  "devDependencies": {
+    "katex": "^0.16.0",
+    "mdast-util-from-markdown": "^2.0.0",
+    "mdast-util-gfm": "^3.0.0",
+    "mdast-util-math": "^3.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-math": "^3.0.0"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",

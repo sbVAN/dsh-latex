@@ -72,6 +72,26 @@ After that the browser half can hot-reload through HMR when `hmr.root` covers th
 
 ### Host half (`lib/index.js`)
 
+### Math normalisation (`lib/normalize.js`)
+
+The frontend parses Markdown with micromark + gfm + math + KaTeX, so its failure
+modes are enumerable. Instead of guessing with regexes (which bit us three
+times), every rule here is pinned by a test that runs the real grammar
+(`test/math-forms.test.mjs`):
+
+| Form | Measured result |
+|---|---|
+| `$$` alone / body / `$$` alone | ✅ correct display math |
+| opening `$$` sharing its line with the body (`$$\begin{aligned}`) | ❌ opening delimiter breaks |
+| closing `$$` glued to the body | ❌ KaTeX error, swallows the following text |
+| single-line `$$a+b$$` | ⚠️ downgraded to inline math |
+| `$= $`, `$ x $` | ❌ closing `$` cannot close, swallows the paragraph |
+| `$|z|<1$` in a table cell | ❌ the bar is read as a column separator |
+
+`normalizeMarkdown()` rewrites each of these into a safe form; the client calls
+it before rendering. It is idempotent, dependency-free, and the same logic is
+verified against the real parser in `test/`.
+
 With `mode: always` it registers a **global** `ctx.systemPrompt.section({ name: 'dsh-latex:math-output', order, text })`. With `mode: auto` (default) no global section is registered: it listens on `agent/pre-step`, and only after a user message carries a math signal (math delimiters, TeX commands, or keywords such as integral/matrix/equation) does it register a **scoped** section through that session's `agent.ctx` — the section follows that session and is disposed with it, so chats that never touch math pay nothing. The contract covers inline `$...$`, single-line display `$$...$$` blocks (a multi-line block loses its delimiter pairing and renders as source), a ban on fenced formulae, the KaTeX-supported subset (`aligned` over `align`, `pmatrix`/`bmatrix`/`cases`, `\mathrm{}` over `\si{}`/`\pu{}`/`\ce{}`, no `\label`/`\tag`), CJK only inside `\text{}`, no whitespace just inside `$...$` (a closing `$` that cannot close swallows the rest of the paragraph), splitting long derivations, and `\lvert ... \rvert` (never `|` or `\left|`) inside table cells.
 
 In `always` mode the global section is disposed with the plugin fiber; in `auto` mode the scoped sections live with their sessions and are withdrawn on plugin reload. The rendered contract is written to `$DSH_HOME/cache/dsh-latex/prompt.txt`, mount diagnostics to `mounted.json`.

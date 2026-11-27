@@ -74,6 +74,23 @@ New-Item -ItemType Junction `
 
 ### 宿主半（`lib/index.js`）
 
+### 公式规范化（`lib/normalize.js`）
+
+前端用 micromark + gfm + math + KaTeX 解析 Markdown，它的失败形态是**可枚举的**，
+所以这里不靠灵感到规则，而是逐条用真实语法跑测试（`test/math-forms.test.mjs`）：
+
+| 写法 | 实测结果 |
+|---|---|
+| `$$` 独占行 / 内容 / `$$` 独占行 | ✅ 正确 display 公式 |
+| `$$` 与内容同行（如 `$$\begin{aligned}`） | ❌ 开定界符失效，内容残缺 |
+| 闭 `$$` 贴在内容末尾 | ❌ KaTeX 报错，吞掉后文 |
+| 单行 `$$a+b$$` | ⚠️ 被降级成行内公式 |
+| `$= $`、`$ x $` | ❌ 闭 `$` 无法闭合，吞掉整段 |
+| 表格内 `$|z|<1$` | ❌ 竖线被当列分隔符，整张表崩 |
+
+`normalizeMarkdown()` 把上述形态逐一修正为安全写法，客户端在渲染前调用它；
+它幂等、零依赖，同一套逻辑在 `test/` 里用真实解析器验证过。
+
 `mode: always` 时通过 `ctx.systemPrompt.section({ name: 'dsh-latex:math-output', order, text })` 注册一段**全局**规范；`mode: auto`（默认）不注册全局段，而是监听 `agent/pre-step`，用户消息里出现数学信号（`$...$`、`$$...$$`、`\frac`、`\begin{`、积分/矩阵/方程等词）后，才通过该会话的 `agent.ctx` 注册**作用域**段——只影响这个会话、随会话释放，没聊数学的对话不付这段 token。规范内容覆盖：
 
 - 行内 `$...$`、独立 `$$...$$`（**整块写在一行**、单独占一段、前后空行；跨行会导致定界符配对失败）；
