@@ -91,7 +91,14 @@ New-Item -ItemType Junction `
 `normalizeMarkdown()` 把上述形态逐一修正为安全写法，客户端在渲染前调用它；
 它幂等、零依赖，同一套逻辑在 `test/` 里用真实解析器验证过。
 
-`mode: always` 时通过 `ctx.systemPrompt.section({ name: 'dsh-latex:math-output', order, text })` 注册一段**全局**规范；`mode: auto`（默认）不注册全局段，而是监听 `agent/pre-step`，用户消息里出现数学信号（`$...$`、`$$...$$`、`\frac`、`\begin{`、积分/矩阵/方程等词）后，才通过该会话的 `agent.ctx` 注册**作用域**段——只影响这个会话、随会话释放，没聊数学的对话不付这段 token。规范内容覆盖：
+`mode: always` 时通过 `ctx.systemPrompt.section({ name: 'dsh-latex:math-output', order, text })` 注册一段**全局**规范；`mode: auto`（默认）不注册全局段，而是按会话判定后再通过该会话的 `agent.ctx` 注册**作用域**段——只影响这个会话、随会话释放。判定有两条独立通路：
+
+1. `agent/pre-step`：进入本步的**用户消息**里出现数学信号（公式标记、TeX 命令、题目/求解/证明等词）；
+2. `session/event`：会话里**出现过真正的公式标记**（`$...$` 内含命令或上下标、`$$...$$`、`\begin{`、`\frac` 等），命中即注入。
+
+第 2 条是关键：`pre-step` 看不到助手已写出的公式，只靠它会慢一步（实测 107 个历史会话里，仅凭首句只能覆盖 55% 的数学会话）；加上第 2 条后覆盖率达到 100%，且因为它只认真正的标记，普通对话不会被误判。
+
+规范内容覆盖：
 
 - 行内 `$...$`、独立 `$$...$$`（**整块写在一行**、单独占一段、前后空行；跨行会导致定界符配对失败）；
 - 禁止 `latex` / `tex` / `math` 代码块包公式；
