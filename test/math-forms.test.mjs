@@ -109,6 +109,16 @@ const cases = [
     input: ['| 条件 | 值 |', '|---|---|', '| $|z|<1$ | 1 |'].join('\n'),
   },
   {
+    name: '被吞掉开环境的残缺块（真实错误节点文本）',
+    input: [
+      '[u,vw]&=\\Sigma\\left(\\frac{\\partial u}{\\partial q}\\right)\\\\',
+      '&=v[u,w]+w[u,v].',
+      '\\end{aligned}$$',
+      '',
+      '依据：普通乘积求导法则，$v,w$ 线性。',
+    ].join('\n'),
+  },
+  {
     name: '开 $$ 与内容同行（本次真实失败之二）',
     input: ['$$\\begin{aligned}', '1(1)&\\quad x=1\\\\', '\\end{aligned}$$'].join('\n'),
   },
