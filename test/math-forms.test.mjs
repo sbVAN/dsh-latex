@@ -109,6 +109,15 @@ const cases = [
     input: ['| 条件 | 值 |', '|---|---|', '| $|z|<1$ | 1 |'].join('\n'),
   },
   {
+    name: '节点开头是裸公式体 + 后文（真实 msg1）',
+    input: [
+      '\\frac{\\partial}{\\partial x}\\Big(\\frac{\\partial u}{\\partial p}\\Big)=\\frac{\\partial^2 u}{\\partial x\\partial p}.$$',
+      '',
+      '**第 3 步**：',
+      '$$\\frac{\\partial^2 u}{\\partial x\\partial q}=\\frac{\\partial}{\\partial q}\\Big(\\frac{\\partial u}{\\partial x}\\Big).$$',
+    ].join('\n'),
+  },
+  {
     name: '被吞掉开环境的残缺块（真实错误节点文本）',
     input: [
       '[u,vw]&=\\Sigma\\left(\\frac{\\partial u}{\\partial q}\\right)\\\\',
